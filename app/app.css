@@ -1,0 +1,128 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+/* dark: 变体改为跟随 .dark class（而非 prefers-color-scheme）
+   这样 JS 可以通过 class 切换主题，配合 ThemeToggle */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-serif: "Noto Serif SC", ui-serif, Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", "Source Code Pro", monospace;
+
+  /* 默认主色：blue（其他主色由 root.tsx 注入的 <style> 覆盖） */
+  --color-accent-50: oklch(0.97 0.014 254);
+  --color-accent-100: oklch(0.932 0.032 256);
+  --color-accent-200: oklch(0.882 0.059 254);
+  --color-accent-300: oklch(0.809 0.105 252);
+  --color-accent-400: oklch(0.707 0.165 254);
+  --color-accent-500: oklch(0.623 0.214 259);
+  --color-accent-600: oklch(0.546 0.245 262);
+  --color-accent-700: oklch(0.488 0.243 264);
+  --color-accent-800: oklch(0.424 0.199 265);
+  --color-accent-900: oklch(0.379 0.146 265);
+  --color-accent-950: oklch(0.282 0.091 267);
+}
+
+html,
+body {
+  @apply bg-white dark:bg-gray-950;
+
+  @media (prefers-color-scheme: dark) {
+    color-scheme: dark;
+  }
+}
+
+/* 让 prose 内的 shiki 暗色主题也跟随整体暗色模式 */
+.prose pre.shiki {
+  @apply rounded-lg p-4 text-sm overflow-x-auto border border-gray-200 dark:border-gray-800;
+}
+
+.prose pre.shiki .shiki,
+.prose pre.shiki span {
+  color: var(--shiki-light) !important;
+  background-color: var(--shiki-light-bg) !important;
+  font-style: var(--shiki-light-font-style) !important;
+  font-weight: var(--shiki-light-font-weight) !important;
+  text-decoration: var(--shiki-light-text-decoration) !important;
+}
+
+html.dark .prose pre.shiki .shiki,
+html.dark .prose pre.shiki span {
+  color: var(--shiki-dark) !important;
+  background-color: var(--shiki-dark-bg) !important;
+  font-style: var(--shiki-dark-font-style) !important;
+  font-weight: var(--shiki-dark-font-weight) !important;
+  text-decoration: var(--shiki-dark-text-decoration) !important;
+}
+
+/* 标签字体统一 */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-serif);
+}
+
+/* ===== 滚动条美化（暗色模式更柔和） ===== */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: oklch(0.7 0 0);
+  border-radius: 6px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.5 0 0);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: oklch(0.35 0 0);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.5 0 0);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(0.7 0 0) transparent;
+}
+html.dark * {
+  scrollbar-color: oklch(0.35 0 0) transparent;
+}
+
+/* ===== Skip-to-content 链接（a11y） ===== */
+.skip-to-content {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  background: var(--color-accent-600);
+  color: white;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.5rem;
+  font-weight: 500;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transition: top 0.2s ease;
+}
+.skip-to-content:focus {
+  top: 1rem;
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+/* ===== 选中文本颜色（用主色高亮） ===== */
+::selection {
+  background: oklch(0.623 0.214 259 / 0.3);
+}
+html.dark ::selection {
+  background: oklch(0.546 0.245 262 / 0.4);
+}

@@ -1,0 +1,165 @@
+// Remix 博客系统 - Prisma Schema
+// 对应计划书 §4.2（Phase 1 先建核心表，PasswordResetToken 后续 Phase 3 再补）
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  USER
+  AUTHOR
+  ADMIN
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+// --- 用户 ---
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  username     String   @unique
+  displayName  String
+  passwordHash String
+  avatar       String?
+  bio          String?
+  role         Role     @default(USER)
+  disabled     Boolean  @default(false)
+  disabledAt   DateTime?
+  disabledReason String?
+  posts        Post[]
+  comments     Comment[]
+  likes        Like[]
+  bookmarks    Bookmark[]
+  passwordResets PasswordResetToken[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([email])
+  @@index([disabled])
+}
+
+// --- 文章 ---
+model Post {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  title       String
+  excerpt     String?
+  content     String     // MDX 原文
+  contentHtml String     // 编译后 HTML（缓存）
+  cover       String?
+  status      PostStatus @default(DRAFT)
+  viewCount   Int        @default(0)
+  authorId    String
+  author      User       @relation(fields: [authorId], references: [id])
+  categoryId  String?
+  category    Category?  @relation(fields: [categoryId], references: [id])
+  tags        Tag[]      @relation("PostTags")
+  comments    Comment[]
+  likes       Like[]
+  bookmarks   Bookmark[]
+  publishedAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([status, publishedAt])
+  @@index([authorId, status])
+  @@index([categoryId])
+}
+
+// --- 分类 ---
+model Category {
+  id    String @id @default(cuid())
+  name  String @unique
+  slug  String @unique
+  posts Post[]
+}
+
+// --- 标签 ---
+model Tag {
+  id    String @id @default(cuid())
+  name  String @unique
+  slug  String @unique
+  posts Post[] @relation("PostTags")
+}
+
+// --- 评论 ---
+model Comment {
+  id        String    @id @default(cuid())
+  content   String
+  postId    String
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id])
+  parentId  String?
+  parent    Comment?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("Replies")
+  approved  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+
+  @@index([postId, createdAt])
+  @@index([authorId, createdAt])
+  @@index([parentId])
+}
+
+// --- 点赞 ---
+model Like {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId])
+  @@index([userId, createdAt])
+}
+
+// --- 收藏 ---
+model Bookmark {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId])
+  @@index([userId, createdAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// 单行表，存放站点全局设置（id 固定为 "default"）
+model SiteSettings {
+  id                  String   @id @default("default")
+  siteName            String   @default("MyBlog")
+  siteDescription     String   @default("一个用 React Router v7 + Prisma + SQLite 搭建的现代博客")
+  siteUrl             String   @default("http://localhost:5173")
+  defaultSeoDesc      String   @default("记录思考、分享技术、留下脚印。")
+  defaultOgImage      String?
+  postsPerPage        Int      @default(10)
+  defaultTheme        String   @default("system") // "light" | "dark" | "system"
+  accentColor         String   @default("blue")    // blue/green/purple/orange/rose
+  logoUrl             String?
+  updatedAt           DateTime @updatedAt
+}
